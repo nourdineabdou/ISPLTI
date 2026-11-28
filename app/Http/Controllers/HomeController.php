@@ -10,7 +10,7 @@ use App\Models\Etablissement;
 use App\Models\Auth\User;
 // profoesseur
 use App\Models\Professeur;
-
+use App\Models\Club;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Illuminate\Support\Facades\Auth;
@@ -74,11 +74,15 @@ class HomeController extends Controller
                 $ndos=substr($etudiant->nodos,-4);
                 $inscrit=InscriptionAdm::where('annee_univ_id',$this->anneeActive()->id)->where('etudiant_id',$etudiant->id)->get();
                 $inscritEtat=0;
+                $clubs = Club::where('etat',1)->get();
+                $nawadi=0;
+                if( $clubs->count()>0)
+                    $nawadi=1;
                 $bulletins = $etudiant ? $etudiant->getAvailableBulletins(['S1', 'S3', 'S5', 'S6' , 'S2' , 'S4']) : [];
                 if($inscrit->count()>0){
                         $inscritEtat=1;
                 }
-                return view('espace_etudiant', ['etudiant'=>$etudiant,'ndos'=>$ndos,'inscritEtat'=>$inscritEtat,'anneeActive'=>$this->anneeActive(), 'bulletins' => $bulletins] );
+                return view('espace_etudiant', ['etudiant'=>$etudiant,'ndos'=>$ndos,'nawadi'=>$nawadi,'inscritEtat'=>$inscritEtat,'anneeActive'=>$this->anneeActive(), 'bulletins' => $bulletins] );
             } elseif (auth()->user()->hasRole('Professeur')) {
                 $professeur=Professeur::where('user_id',auth()->user()->id)->get()->first();
                 $professeurEducations = ProfesseurEducation::where('professeur_id', $professeur->id)->get();

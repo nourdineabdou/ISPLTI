@@ -14,6 +14,8 @@ use App\Models\Specialite;
 use App\Models\EmploisTempsSpecialite;
 use App\Models\InscriptionPdg;
 use App\Models\InscriptionAdm;
+use App\Models\Club;
+use App\Models\EtudiantClub;
 // Hash
 use Illuminate\Support\Facades\Hash;
 // PDF
@@ -706,4 +708,60 @@ public function downloadBulletin($semestre)
         $formation = InscriptionAdm::where('etudiant_id', $id)->with('specialite')->first()?->specialite?->lib_annee_diplome_fr ?? 'N/A';
         return view('pages.etudiants.convocation', compact('etudiant', 'convecations', 'annee_en_cours', 'niveau', 'formation'));
     }
+    // Afficher les clubs pour l'étudiant connecté
+public function choisirClubs()
+{
+    $etudiant = Etudiant::where('user_id', auth()->id())
+        ->firstOrFail();
+
+    $clubs = Club::orderBy('id')->get();
+
+    $mesClubsIds = EtudiantClub::where('etudiant_id', $etudiant->id)
+        ->pluck('club_id')
+        ->toArray();
+
+    return view('pages.etudiants.choisir-clubs', compact(
+        'etudiant',
+        'clubs',
+        'mesClubsIds'
+    ));
+}
+// Enregistrer les clubs sélectionnés par l'étudiant
+public function enregistrerClubs(Request $request)
+{
+    $etudiant = Etudiant::where('user_id', auth()->id())
+        ->firstOrFail();
+
+    $validated = $request->validate([
+        'clubs' => 'required|array|min:1|max:2',
+        'clubs.*' => 'required|integer|distinct|exists:clubs,id',
+    ], [
+        'clubs.required' => 'Veuillez sélectionner au moins un club.',
+        'clubs.min' => 'Vous devez choisir au moins un club.',
+        'clubs.max' => 'Vous ne pouvez pas choisir plus de deux clubs.',
+        'clubs.*.exists' => 'Un club sélectionné est invalide.',
+        'clubs.*.distinct' => 'Vous avez sélectionné un club plusieurs fois.',
+    ]);
+
+    //DB::transaction(function () use ($validated, $etudiant) {
+
+        // Supprimer les anciennes inscriptions
+        EtudiantClub::where('etudiant_id', $etudiant->id)->delete();
+
+        // Enregistrer les nouveaux choix
+        foreach ($validated['clubs'] as $clubId) {
+            EtudiantClub::create([
+                'etudiant_id' => $etudiant->id,
+                'club_id' => $clubId,
+                'date_inscription' => now()->toDateString(),
+            ]);
+        }
+
+    
+
+    return redirect()
+        ->route('etudiants.clubs.index')
+        ->with('success', 'Vos choix de clubs ont été enregistrés avec succès.');
+}
+
 }

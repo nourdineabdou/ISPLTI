@@ -21,6 +21,20 @@
                     <span class="me-2">@lang('etudiants.num_inscription') </span>
                     <span class="badge bg-success">{{ $etudiant->nodos }}</span>
                 </div>
+				@if ($nawadi==1)
+				 <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center flex-wrap">
+        <h5 class="mb-0">
+            <i class="bi bi-people-fill me-2"></i>
+            Clubs de l'institut
+        </h5>
+
+      <a href="{{ route('etudiants.clubs.index') }}"
+   class="btn btn-light btn-sm text-primary fw-bold">
+    <i class="bi bi-plus-circle me-1"></i>
+    Découvrir et rejoindre un club
+</a>
+    </div> @endif
+				
                 <div class="mb-1">
                      <span class="me-2">@lang('etudiants.statut_inscription') </span>
                     <span class="badge bg-success">

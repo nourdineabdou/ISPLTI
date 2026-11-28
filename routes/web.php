@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\File;
+use App\Http\Controllers\EtudiantController;
 
 
 /*
@@ -31,6 +32,12 @@ Route::group(['middleware' => ['auth'], 'prefix' => 'dashboard'], function () {
     Route::get('', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
 });
 
+// Clubs des étudiants
+Route::get('/clubs', [EtudiantController::class, 'choisirClubs'])
+    ->name('etudiants.clubs.index');
+
+Route::post('/clubs/enregistrer', [EtudiantController::class, 'enregistrerClubs'])
+    ->name('etudiants.clubs.enregistrer');
 
 Route::get('', [App\Http\Controllers\HomeController::class, 'page'])->name('page')->middleware('middleware.sldown');
 

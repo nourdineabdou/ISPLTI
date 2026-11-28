@@ -32,9 +32,9 @@
 
                                     <a href="{{ route('login') }}" class="btn-primary">@lang('system.connexion')</a>
                                     <a href="{{ route('candidature.intro') }}" class="btn-secondary">🎓 @lang('candidature.postuler_master')</a>
-                                    <a href="{{ route('inscriptions.login1') }}" class="btn-primary">@lang('system.inscription')</a>
+                                   {{-- <a href="{{ route('inscriptions.login1') }}" class="btn-primary">@lang('system.inscription')</a>
                                     <a href="{{ route('inscriptions.login2') }}" class="btn-secondary">@lang('system.rescription')</a>
-
+--}}
                                     </div>
                                         {{-- Bloc Liens Téléchargement : fichiers de la derniere actualite, en raccourci --}}
                                         @if($news && $news->fichiers->count())
@@ -62,7 +62,7 @@
                                     <span class="title">@lang('system.connexion_desc')</span>
                                     <a  href="{{route('login')}}" class="btn-register">@lang('system.connexion')</a>
                                 </div>
-                                {{-- caches sur mobile : deja presents dans les boutons du hero --}}
+                                {{-- caches sur mobile : deja presents dans les boutons du hero 
                                 <div class="col-md-6 col-12 col-xl-4 ticker-item d-none d-md-flex">
                                     <span class="title">@lang('system.inscription_desc')</span>
                                     <a href="{{ route('inscriptions.login1') }}" class="btn-register">@lang('system.inscription')</a>
@@ -70,7 +70,7 @@
                                 <div class="col-md-6 col-12 col-xl-4 ticker-item d-none d-md-flex">
                                     <span class="title">@lang('system.rescription_desc')</span>
                                     <a href="{{ route('inscriptions.login2') }}" class="btn-register">@lang('system.rescription')</a>
-                                </div>
+                                </div>--}}
                             </div>
                         </div>
                     </div>
