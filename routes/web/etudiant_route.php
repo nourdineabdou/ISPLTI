@@ -7,6 +7,8 @@ use App\Http\Controllers\ActualiteController;
 // route groupe etudiant
 Route::group(['middleware' => ['auth'], 'prefix' => 'etudiants'], function () {
     Route::get('/', [EtudiantController::class, 'index'])->name('etudiants.index');
+    // créer les comptes des étudiants inscrits + mot de passe "password" (Admin seulement)
+    Route::get('/creer-comptes', [EtudiantController::class, 'creerComptes'])->name('etudiants.creerComptes');
     Route::get('/create', [EtudiantController::class, 'create'])->name('etudiants.create');
     Route::get('/{id}', [EtudiantController::class, 'show'])->name('etudiants.show');
     Route::get('/{id}/valider', [EtudiantController::class, 'valider'])->name('etudiants.valider');
