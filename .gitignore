@@ -7,6 +7,34 @@
 !/public/assets-lib/
 !/public/assets-lib/**
 
+# Fichiers indispensables au fonctionnement du site
+!/public/index.php
+!/public/.htaccess
+!/public/favicon.ico
+!/public/robots.txt
+
+!/public/app-assets/
+!/public/app-assets/**
+
+!/public/images/
+!/public/images/**
+
+# Logos et images de l'interface
+!/public/logo.png
+!/public/logo.jpeg
+!/public/logo1.png
+!/public/logo2.png
+!/public/logo-centre.png
+!/public/logo_header.png
+!/public/signatur.jpeg
+!/public/cacher.jpeg
+!/public/clique.jpeg
+!/public/isptli_apparences.png
+
+# Restent ignorés (fichiers envoyés par les utilisateurs) :
+# actualites/, professeurs/, cvs_professeurs/, cours_professeurs/,
+# emplois/, emplois_specialite/, pdfs/, storage
+
 # Laravel
 /.phpunit.cache
 /node_modules
