@@ -19,11 +19,16 @@ class CandidatureAdminController extends Controller
     {
         if (request()->ajax()) {
             $query = CandidatureMaster::with('master')->select([
-                'id', 'master_id', 'numero_candidature', 'nom', 'prenom', 'email', 'statut', 'created_at',
+                'id', 'master_id', 'numero_candidature', 'nom', 'prenom', 'email', 'statut', 'paiement_statut', 'created_at',
             ]);
 
             if (request()->filled('statut')) {
                 $query->where('statut', request('statut'));
+            }
+            if (request()->filled('paiement')) {
+                request('paiement') === 'aucun'
+                    ? $query->where('statut', 'accepte')->whereNull('paiement_statut')
+                    : $query->where('paiement_statut', request('paiement'));
             }
 
             return datatables()->of($query)
@@ -49,7 +54,18 @@ class CandidatureAdminController extends Controller
                     $couleur = $badges[$c->statut] ?? 'secondary';
                     return '<span class="badge badge-' . $couleur . '">' . ucfirst($c->statut) . '</span>';
                 })
-                ->rawColumns(['action', 'statut'])
+                ->addColumn('paiement', function ($c) {
+                    if ($c->statut !== 'accepte') {
+                        return '<span class="text-muted">-</span>';
+                    }
+                    [$couleur, $libelle] = [
+                        'en_attente' => ['warning', 'À vérifier'],
+                        'valide' => ['success', 'Payé'],
+                        'rejete' => ['danger', 'Rejeté'],
+                    ][$c->paiement_statut] ?? ['secondary', 'Non payé'];
+                    return '<span class="badge badge-' . $couleur . '">' . $libelle . '</span>';
+                })
+                ->rawColumns(['action', 'statut', 'paiement'])
                 ->make(true);
         }
 
@@ -72,8 +88,33 @@ class CandidatureAdminController extends Controller
         ])->findOrFail($id);
 
         $photo = $candidature->documents->firstWhere('type_document', 'photo');
+        $capturePaiement = $candidature->documents->firstWhere('type_document', 'capture_paiement');
 
-        return view('pages.candidatures.show', compact('candidature', 'photo'));
+        return view('pages.candidatures.show', compact('candidature', 'photo', 'capturePaiement'));
+    }
+
+    /** Valider ou rejeter la capture de paiement envoyée par un candidat accepté. */
+    public function paiementDecision(Request $request, $id)
+    {
+        $request->validate([
+            'decision' => 'required|in:valide,rejete',
+            'paiement_commentaire' => 'nullable|string|max:1000|required_if:decision,rejete',
+        ], [
+            'paiement_commentaire.required_if' => 'Indiquez au candidat pourquoi le paiement est rejeté.',
+        ]);
+
+        $candidature = CandidatureMaster::findOrFail($id);
+        if (!$candidature->capturePaiement()->exists()) {
+            return back()->with('error', "Ce candidat n'a envoyé aucune capture de paiement.");
+        }
+
+        $valide = $request->input('decision') === 'valide';
+        $candidature->paiement_statut = $request->input('decision');
+        $candidature->paiement_commentaire = $valide ? null : $request->input('paiement_commentaire');
+        $candidature->paiement_valide_at = $valide ? now() : null;
+        $candidature->save();
+
+        return back()->with('success', $valide ? 'Paiement validé.' : 'Paiement rejeté : le candidat peut envoyer une nouvelle capture.');
     }
 
     public function document($id, $documentId)

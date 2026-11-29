@@ -126,6 +126,10 @@ Route::group(['prefix' => 'candidature'], function () {
     Route::get('deconnexion', [App\Http\Controllers\CandidatureController::class, 'deconnexion'])->name('candidature.deconnexion');
     Route::get('espace', [App\Http\Controllers\CandidatureController::class, 'espace'])->name('candidature.espace');
     Route::post('espace/photo', [App\Http\Controllers\CandidatureController::class, 'mettreAJourPhoto'])->name('candidature.photo.update');
+    // paiement des frais (candidats acceptés)
+    Route::get('paiement', [App\Http\Controllers\CandidatureController::class, 'paiement'])->name('candidature.paiement');
+    Route::post('paiement', [App\Http\Controllers\CandidatureController::class, 'paiementStore'])->middleware('throttle:10,1')->name('candidature.paiement.store');
+    Route::get('paiement/capture', [App\Http\Controllers\CandidatureController::class, 'paiementCapture'])->name('candidature.paiement.capture');
     Route::get('suite', [App\Http\Controllers\CandidatureController::class, 'suite'])->name('candidature.suite');
     Route::post('suite', [App\Http\Controllers\CandidatureController::class, 'storeSuite'])->name('candidature.suite.store');
     Route::post('suite/etape1', [App\Http\Controllers\CandidatureController::class, 'sauvegarderEtape1'])->name('candidature.suite.etape1');
@@ -143,5 +147,6 @@ Route::group(['middleware' => ['auth'], 'prefix' => 'candidatures'], function ()
     Route::get('{id}/fichier', [App\Http\Controllers\CandidatureAdminController::class, 'fichier'])->name('candidatures.fichier');
     Route::get('{id}/statut/{statut}', [App\Http\Controllers\CandidatureAdminController::class, 'changerStatut'])->name('candidatures.statut');
     Route::post('{id}/decision', [App\Http\Controllers\CandidatureAdminController::class, 'decision'])->name('candidatures.decision');
+    Route::post('{id}/paiement', [App\Http\Controllers\CandidatureAdminController::class, 'paiementDecision'])->name('candidatures.paiement');
     Route::post('{id}/renvoyer-email', [App\Http\Controllers\CandidatureAdminController::class, 'renvoyerEmail'])->middleware('throttle:3,1')->name('candidatures.renvoyerEmail');
 });

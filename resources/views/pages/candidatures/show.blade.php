@@ -74,6 +74,71 @@
         </div>
 
         <div class="col-12 col-lg-8">
+            @if($candidature->statut === 'accepte')
+                @php
+                    [$pCouleur, $pLibelle] = [
+                        'en_attente' => ['warning', 'Capture reçue — à vérifier'],
+                        'valide' => ['success', 'Paiement validé'],
+                        'rejete' => ['danger', 'Paiement rejeté'],
+                    ][$candidature->paiement_statut] ?? ['secondary', 'Aucun paiement envoyé'];
+                    $estImage = $capturePaiement && in_array(strtolower($capturePaiement->extension), ['jpg', 'jpeg', 'png', 'webp']);
+                @endphp
+                <div class="card shadow-sm mb-3 border-{{ $pCouleur }}">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
+                            <h5 class="mb-0">💳 Paiement des frais (Click)</h5>
+                            <span class="badge badge-{{ $pCouleur }} p-2">{{ $pLibelle }}</span>
+                        </div>
+
+                        @if($capturePaiement)
+                            <div class="row">
+                                <div class="col-md-5 mb-3">
+                                    <a href="{{ route('candidatures.document', [$candidature->id, $capturePaiement->id]) }}" target="_blank" title="Ouvrir en grand">
+                                        @if($estImage)
+                                            <img src="{{ route('candidatures.document', [$candidature->id, $capturePaiement->id]) }}" alt="Capture du paiement" class="img-fluid rounded border" style="max-height:320px;object-fit:contain;">
+                                        @else
+                                            <span class="btn btn-outline-secondary btn-block">📄 Ouvrir la capture (PDF)</span>
+                                        @endif
+                                    </a>
+                                </div>
+                                <div class="col-md-7">
+                                    <p class="small mb-1"><strong>Envoyée le :</strong> {{ optional($candidature->paiement_soumis_at)->format('d/m/Y H:i') ?? '-' }}</p>
+                                    @if($candidature->paiement_valide_at)
+                                        <p class="small mb-1"><strong>Validée le :</strong> {{ $candidature->paiement_valide_at->format('d/m/Y H:i') }}</p>
+                                    @endif
+                                    @if($candidature->paiement_statut === 'rejete' && $candidature->paiement_commentaire)
+                                        <p class="small mb-1"><strong>Motif du rejet :</strong> {{ $candidature->paiement_commentaire }}</p>
+                                    @endif
+                                    <p class="small text-muted">Référence attendue : <strong>{{ $candidature->numero_candidature }}</strong></p>
+
+                                    @if($candidature->paiement_statut !== 'valide')
+                                        <form action="{{ route('candidatures.paiement', $candidature->id) }}" method="POST">
+                                            @csrf
+                                            <label class="form-label small mb-1">Motif (obligatoire en cas de rejet, montré au candidat)</label>
+                                            <textarea name="paiement_commentaire" class="form-control form-control-sm mb-2" rows="2">{{ old('paiement_commentaire') }}</textarea>
+                                            @error('paiement_commentaire')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
+                                            <div class="d-flex gap-1">
+                                                <button type="submit" name="decision" value="valide" class="btn btn-sm btn-success flex-fill" onclick="return confirm('Confirmer que le paiement a bien été reçu ?')">✓ Valider le paiement</button>
+                                                <button type="submit" name="decision" value="rejete" class="btn btn-sm btn-outline-danger flex-fill" onclick="return confirm('Rejeter cette capture ? Le candidat devra en envoyer une nouvelle.')">✕ Rejeter</button>
+                                            </div>
+                                        </form>
+                                    @else
+                                        <form action="{{ route('candidatures.paiement', $candidature->id) }}" method="POST">
+                                            @csrf
+                                            <input type="hidden" name="decision" value="rejete">
+                                            <input type="hidden" name="paiement_commentaire" value="Paiement annulé par l'administration, merci de contacter l'établissement.">
+                                            <button type="submit" class="btn btn-sm btn-link text-danger p-0" onclick="return confirm('Annuler la validation de ce paiement ?')">Annuler la validation</button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </div>
+                        @else
+                            <p class="text-muted mb-0">Le candidat n'a pas encore envoyé de capture de paiement.</p>
+                        @endif
+                    </div>
+                </div>
+            @endif
+
             <div class="card shadow-sm mb-3">
                 <div class="card-body">
                     <h5 class="mb-3">Identité</h5>

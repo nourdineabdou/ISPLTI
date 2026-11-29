@@ -15,6 +15,24 @@
                         <option value="">Tous</option>
                         <option value="brouillon">Brouillon</option>
                         <option value="soumis">Soumis</option>
+                        <option value="en_cours">En cours</option>
+                        <option value="accepte">Accepté</option>
+                        <option value="refuse">Refusé</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="paiement_filter">Paiement</label>
+                    <select
+                        id="paiement_filter"
+                        name="paiement_filter"
+                        class="form-control select2"
+                        data-filter="paiement"
+                    >
+                        <option value="">Tous</option>
+                        <option value="en_attente">À vérifier</option>
+                        <option value="valide">Payé</option>
+                        <option value="rejete">Rejeté</option>
+                        <option value="aucun">Accepté, non payé</option>
                     </select>
                 </div>
             </div>
@@ -24,7 +42,7 @@
                 <table
                     class="table table-striped table-bordered w-100"
                     data-url="{{ route('candidatures.index') }}"
-                    data-column='numero_candidature,nom,prenom,master,email,statut,action'
+                    data-column='numero_candidature,nom,prenom,master,email,statut,paiement,action'
                 >
                     <thead>
                     <tr>
@@ -34,6 +52,7 @@
                         <td>Master</td>
                         <td>Email</td>
                         <td>Statut</td>
+                        <td>Paiement</td>
                         <td>{{ __("system.action") }}</td>
                     </tr>
                     </thead>

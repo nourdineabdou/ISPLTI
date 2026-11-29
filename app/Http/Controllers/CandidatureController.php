@@ -235,7 +235,82 @@ class CandidatureController extends Controller
 
         Session::put('candidature_id', $candidature->id);
 
+        // candidat accepté qui n'a pas encore payé : on l'amène directement au paiement
+        if ($candidature->statut === 'accepte' && $candidature->paiement_statut !== 'valide') {
+            return redirect()->route('candidature.paiement');
+        }
+
         return redirect()->route('candidature.espace');
+    }
+
+    /**
+     * Page de paiement des frais (wallet Click) pour les candidats acceptés :
+     * QR code + code marchand, puis envoi de la capture du paiement.
+     */
+    public function paiement()
+    {
+        $candidature = $this->candidatureDeSession();
+        if (!$candidature) {
+            return redirect()->route('candidature.connexion');
+        }
+        if ($candidature->statut !== 'accepte') {
+            return redirect()->route('candidature.espace');
+        }
+
+        $capture = $candidature->capturePaiement()->first();
+        $paiement = config('candidature.paiement');
+
+        return view('pages_sites.candidature.paiement', compact('candidature', 'capture', 'paiement'));
+    }
+
+    public function paiementStore(Request $request)
+    {
+        $candidature = $this->candidatureDeSession();
+        if (!$candidature) {
+            return redirect()->route('candidature.connexion');
+        }
+        if ($candidature->statut !== 'accepte') {
+            return redirect()->route('candidature.espace');
+        }
+        if ($candidature->paiement_statut === 'valide') {
+            return redirect()->route('candidature.paiement')->with('error', __('candidature.paiement_deja_valide'));
+        }
+
+        $request->validate([
+            'capture' => 'required|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
+        ], [], [
+            'capture' => __('candidature.paiement_capture'),
+        ]);
+
+        // on remplace l'ancienne capture (nouvel envoi après un rejet, ou correction)
+        $ancienne = $candidature->capturePaiement()->first();
+        if ($ancienne) {
+            Storage::disk('local')->delete($ancienne->chemin_fichier);
+        }
+        $this->enregistrerDocument($request->file('capture'), $candidature, 'capture_paiement', "candidatures/{$candidature->id}/paiement");
+
+        $candidature->paiement_statut = 'en_attente';
+        $candidature->paiement_soumis_at = now();
+        $candidature->paiement_valide_at = null;
+        $candidature->save();
+
+        return redirect()->route('candidature.paiement')->with('success', __('candidature.paiement_capture_envoyee'));
+    }
+
+    /** Affiche au candidat (connecté) sa propre capture de paiement. */
+    public function paiementCapture()
+    {
+        $candidature = $this->candidatureDeSession();
+        if (!$candidature) {
+            abort(403);
+        }
+        $capture = $candidature->capturePaiement()->first();
+        if (!$capture || !Storage::disk('local')->exists($capture->chemin_fichier)) {
+            abort(404);
+        }
+        return response(Storage::disk('local')->get($capture->chemin_fichier), 200)
+            ->header('Content-Type', Storage::disk('local')->mimeType($capture->chemin_fichier))
+            ->header('Content-Disposition', 'inline; filename="' . $capture->nom_fichier . '"');
     }
 
     public function deconnexion()

@@ -66,6 +66,22 @@
                         </div>
                     @endif
 
+                    @if($candidature->statut === 'accepte')
+                        @php
+                            [$pCouleur, $pLibelle] = [
+                                'en_attente' => ['#0dcaf0', __('candidature.paiement_en_attente_titre')],
+                                'valide' => ['#08915e', __('candidature.paiement_valide_titre')],
+                                'rejete' => ['#dc3545', __('candidature.paiement_rejete_titre')],
+                            ][$candidature->paiement_statut] ?? ['#ffc107', __('candidature.paiement_a_faire')];
+                        @endphp
+                        <div class="border rounded-4 p-3 mb-3 text-start" style="border-color:{{ $pCouleur }} !important;">
+                            <div class="small fw-bold mb-2" style="color:{{ $pCouleur }};">💳 {{ $pLibelle }}</div>
+                            <a href="{{ route('candidature.paiement') }}" class="btn text-white fw-bold py-2 rounded-pill d-block" style="background:#08915e;">
+                                {{ $candidature->doitPayer() ? __('candidature.paiement_payer_maintenant') : __('candidature.paiement_voir_paiement') }}
+                            </a>
+                        </div>
+                    @endif
+
                     @if($candidature->statut === 'brouillon')
                         <a href="{{ route('candidature.suite') }}" class="btn text-white fw-bold py-2 rounded-pill d-block mb-2" style="background:#08915e;">
                             @lang('candidature.completer_mon_dossier')

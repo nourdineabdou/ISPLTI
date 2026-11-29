@@ -36,6 +36,10 @@ class CandidatureMaster extends Model
         'statut',
         'date_soumission',
         'commentaire_admin',
+        'paiement_statut',
+        'paiement_soumis_at',
+        'paiement_valide_at',
+        'paiement_commentaire',
     ];
 
     protected $hidden = [
@@ -48,7 +52,20 @@ class CandidatureMaster extends Model
         'date_soumission' => 'datetime',
         'token_expire_at' => 'datetime',
         'mot_de_passe' => 'hashed',
+        'paiement_soumis_at' => 'datetime',
+        'paiement_valide_at' => 'datetime',
     ];
+
+    /** Le candidat accepté doit encore payer (rien envoyé, ou capture rejetée). */
+    public function doitPayer(): bool
+    {
+        return $this->statut === 'accepte' && !in_array($this->paiement_statut, ['en_attente', 'valide']);
+    }
+
+    public function capturePaiement()
+    {
+        return $this->hasOne(DocumentCandidature::class, 'candidature_id')->where('type_document', 'capture_paiement');
+    }
 
     public function tokenEstExpire(): bool
     {
