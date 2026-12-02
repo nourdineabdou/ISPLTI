@@ -233,14 +233,15 @@ public function downloadBulletin($semestre)
 
 
     /**
-     * Crée un compte utilisateur pour chaque étudiant inscrit (inscription = 1)
-     * qui n'en a pas encore, et met le mot de passe "password" à tous les
-     * comptes étudiants. Réservé au rôle Admin.
+     * Crée un compte utilisateur (mot de passe "password") pour chaque étudiant
+     * inscrit (inscription = 1) qui n'a pas encore de compte.
+     * Les étudiants qui ont déjà un compte ne sont pas touchés (mot de passe conservé).
+     * Réservé au rôle Admin.
      * URL : /etudiants/creer-comptes
      *
-     * Un étudiant n'a jamais deux comptes : avant de créer un compte, on cherche
-     * un compte existant (par user_id, puis par email, puis par NNI) et on le
-     * réutilise. On peut donc relancer la page plusieurs fois sans risque.
+     * Un étudiant n'a jamais deux comptes : si un compte existe déjà avec son
+     * email ou son NNI, on le lie à l'étudiant au lieu d'en créer un nouveau.
+     * On peut donc relancer la page plusieurs fois sans risque.
      */
     public function creerComptes()
     {
@@ -249,12 +250,19 @@ public function downloadBulletin($semestre)
         $User = \App\Models\Auth\User::class;
         $avecNni = \Illuminate\Support\Facades\Schema::hasColumn('users', 'nni');
         $motDePasse = Hash::make('password');
-        $resultat = ['crees' => [], 'lies' => [], 'mis_a_jour' => [], 'ignores' => [], 'erreurs' => []];
+        $resultat = ['crees' => [], 'lies' => [], 'ignores' => [], 'erreurs' => []];
 
         // user_id => id de l'étudiant qui possède déjà ce compte
         $comptesPris = Etudiant::where('user_id', '>', 0)->pluck('id', 'user_id');
 
-        $etudiants = Etudiant::where('inscription', 1)->get();
+        // seulement les inscrits sans compte (user_id vide ou compte supprimé)
+        $etudiants = Etudiant::where('inscription', 1)
+            ->where(function ($q) {
+                $q->whereNull('user_id')
+                    ->orWhere('user_id', 0)
+                    ->orWhereNotIn('user_id', \Illuminate\Support\Facades\DB::table('users')->select('id'));
+            })
+            ->get();
 
         foreach ($etudiants as $etudiant) {
             $nom = $etudiant->nom_fr ?: $etudiant->nom;
@@ -265,32 +273,23 @@ public function downloadBulletin($semestre)
                 \Illuminate\Support\Facades\DB::transaction(function () use (
                     $User, $avecNni, $motDePasse, $etudiant, $nom, $email, $nni, &$comptesPris, &$resultat
                 ) {
-                    // 1. compte déjà lié à l'étudiant
-                    $user = $etudiant->user_id ? $User::find($etudiant->user_id) : null;
-                    $action = 'mis_a_jour';
+                    // 1. un compte existe déjà avec le même email ou le même NNI : on le lie
+                    $user = ($email ? $User::where('email', $email)->first() : null)
+                        ?? (($avecNni && $nni) ? $User::where('nni', $nni)->first() : null);
 
-                    // 2. sinon un compte existant avec le même email ou le même NNI
-                    if (!$user) {
-                        $user = ($email ? $User::where('email', $email)->first() : null)
-                            ?? (($avecNni && $nni) ? $User::where('nni', $nni)->first() : null);
-
-                        if ($user) {
-                            $proprietaire = $comptesPris[$user->id] ?? null;
-                            if ($proprietaire && $proprietaire != $etudiant->id) {
-                                $resultat['ignores'][] = "{$etudiant->id} {$nom} : le compte {$user->email} appartient déjà à l'étudiant {$proprietaire}";
-                                return;
-                            }
-                            $action = 'lies';
+                    if ($user) {
+                        $proprietaire = $comptesPris[$user->id] ?? null;
+                        if ($proprietaire && $proprietaire != $etudiant->id) {
+                            $resultat['ignores'][] = "{$etudiant->id} {$nom} : le compte {$user->email} appartient déjà à l'étudiant {$proprietaire}";
+                            return;
                         }
-                    }
-
-                    if ($user && $user->hasRole('Admin')) {
-                        $resultat['ignores'][] = "{$etudiant->id} {$nom} : le compte {$user->email} est un Admin";
-                        return;
-                    }
-
-                    // 3. sinon on crée le compte (l'email est obligatoire)
-                    if (!$user) {
+                        if ($user->hasRole('Admin')) {
+                            $resultat['ignores'][] = "{$etudiant->id} {$nom} : le compte {$user->email} est un Admin";
+                            return;
+                        }
+                        $action = 'lies';
+                    } else {
+                        // 2. sinon on crée le compte (l'email est obligatoire)
                         if (!$email) {
                             $resultat['ignores'][] = "{$etudiant->id} {$nom} : pas d'email";
                             return;
@@ -298,25 +297,20 @@ public function downloadBulletin($semestre)
                         $user = new $User();
                         $user->name = $nom;
                         $user->email = $email;
+                        $user->password = $motDePasse;
+                        if ($avecNni && $nni && !$User::where('nni', $nni)->exists()) {
+                            $user->nni = $nni;
+                        }
+                        $user->save();
                         $action = 'crees';
                     }
-
-                    $user->password = $motDePasse;
-                    // NNI pour se connecter, seulement s'il n'est pas déjà pris par un autre compte
-                    if ($avecNni && $nni && !$user->nni
-                        && !$User::where('nni', $nni)->where('id', '!=', $user->id ?? 0)->exists()) {
-                        $user->nni = $nni;
-                    }
-                    $user->save();
 
                     if (!$user->hasRole('Etudiant')) {
                         $user->assignRole('Etudiant');
                     }
 
-                    if ($etudiant->user_id != $user->id) {
-                        $etudiant->user_id = $user->id;
-                        $etudiant->save();
-                    }
+                    $etudiant->user_id = $user->id;
+                    $etudiant->save();
                     $comptesPris[$user->id] = $etudiant->id;
 
                     $resultat[$action][] = "{$etudiant->id} {$nom} ({$user->email})";
@@ -327,11 +321,10 @@ public function downloadBulletin($semestre)
         }
 
         return response()->json([
-            'total_etudiants' => $etudiants->count(),
+            'etudiants_sans_compte' => $etudiants->count(),
             'colonne_nni_dans_users' => $avecNni,
             'nb_crees' => count($resultat['crees']),
             'nb_lies_a_un_compte_existant' => count($resultat['lies']),
-            'nb_mis_a_jour' => count($resultat['mis_a_jour']),
             'nb_ignores' => count($resultat['ignores']),
             'nb_erreurs' => count($resultat['erreurs']),
         ] + $resultat, 200, [], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
