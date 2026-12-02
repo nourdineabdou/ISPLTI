@@ -242,6 +242,7 @@ public function downloadBulletin($semestre)
      * Un étudiant n'a jamais deux comptes : si un compte existe déjà avec son
      * email ou son NNI, on le lie à l'étudiant au lieu d'en créer un nouveau.
      * On peut donc relancer la page plusieurs fois sans risque.
+     * Un étudiant sans email reçoit son NNI comme email (il se connecte avec son NNI).
      */
     public function creerComptes()
     {
@@ -268,6 +269,10 @@ public function downloadBulletin($semestre)
             $nom = $etudiant->nom_fr ?: $etudiant->nom;
             $email = $etudiant->email ? trim($etudiant->email) : null;
             $nni = $etudiant->nni ? trim($etudiant->nni) : null;
+            // pas d'email : on met le NNI à la place (la connexion se fait aussi par NNI)
+            if (!$email && $nni) {
+                $email = $nni;
+            }
 
             try {
                 \Illuminate\Support\Facades\DB::transaction(function () use (
@@ -289,9 +294,9 @@ public function downloadBulletin($semestre)
                         }
                         $action = 'lies';
                     } else {
-                        // 2. sinon on crée le compte (l'email est obligatoire)
+                        // 2. sinon on crée le compte (email, ou NNI à défaut d'email)
                         if (!$email) {
-                            $resultat['ignores'][] = "{$etudiant->id} {$nom} : pas d'email";
+                            $resultat['ignores'][] = "{$etudiant->id} {$nom} : ni email ni NNI";
                             return;
                         }
                         $user = new $User();
